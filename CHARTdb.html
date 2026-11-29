@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Asset Candles</title>
+  <script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #fff;
+      color: #111;
+      font: 14px Arial, sans-serif;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid #ddd;
+    }
+    select, input, button {
+      min-height: 36px;
+      padding: 7px 10px;
+      color: #111;
+      background: #f5f5f5;
+      border: 1px solid #bbb;
+      border-radius: 4px;
+      font: inherit;
+    }
+    input { width: 110px; background: #fff; }
+    button { cursor: pointer; }
+    button:hover { background: #e9e9e9; }
+    #status { color: #555; margin-left: auto; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+    }
+
+    body {
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      flex: 0 0 auto;
+    }
+
+    #chart {
+      width: 100%;
+      flex: 1 1 0;
+      min-height: 0;
+    }
+
+    .timeframe.active {
+      background: #111;
+      color: #fff;
+    }
+
+
+  </style>
+</head>
+<body>
+  <header>
+
+    <select id="favorite" aria-label="Favourite asset"></select>
+    <select id="compare" aria-label="Comparative asset">
+      <option value="">None</option>
+    </select>
+    <button class="timeframe active" data-interval="1d">D</button>
+    <button class="timeframe" data-interval="4h">4</button>
+    <button id="refreshData">REF</button>
+
+    <input id="newCoin" placeholder="e.g. XRP" aria-label="Asset ticker">
+    <button id="addFavorite">+</button>
+    <button id="removeFavorite">-</button>
+
+
+    <button id="exportData">Ex</button>
+    <button id="importButton">Im</button>
+    <input id="importFile" type="file" accept=".json,application/json" hidden>
+
+    <span id="status">Loading…</span>
+
+  </header>
+
+  <div id="chart"></div>
+
+  <script>
+    const API = "https://api.hyperliquid.xyz/info";
+    const TWO_YEARS_MS = 365 * 2 * 24 * 60 * 60 * 1000;
+    const SIX_MONTHS_MS = 183 * 24 * 60 * 60 * 1000;
+    let selectedInterval = "1d";
+
+    const chartEl = document.getElementById("chart");
+    const favoriteSelect = document.getElementById("favorite");
+    const compareSelect = document.getElementById("compare");
+    const statusEl = document.getElementById("status");
+
+    const chart = LightweightCharts.createChart(chartEl, {
+      width: chartEl.clientWidth,
+      height: chartEl.clientHeight,
+      layout: {
+        background: { color: "#ffffff" },
+        textColor: "#111111"
+      },
+      grid: {
+        vertLines: { color: "#eeeeee" },
+        horzLines: { color: "#eeeeee" }
+      },
+      rightPriceScale: { borderColor: "#cccccc" },
+      timeScale: {
+        borderColor: "#cccccc",
+        timeVisible: true,
+        secondsVisible: false,
+        rightOffset: 3
+      },
+      crosshair: { mode: LightweightCharts.CrosshairMode.Normal }
+    });
+
+    const candles = chart.addSeries(LightweightCharts.CandlestickSeries, {
+      upColor: "#ffffff",
+      downColor: "#111111",
+      borderUpColor: "#111111",
+      borderDownColor: "#111111",
+      wickUpColor: "#111111",
+      wickDownColor: "#111111",
+      priceFormat: {
+        type: "price",
+        precision: 4,
+        minMove: 0.0001
+      }
+    });
+
+    const sma10 = addSma("#a2c1f5");
+    const sma50 = addSma("#5894f5");
+    const sma350 = addSma("#0a63f2");
+
+    function addSma(color) {
+      return chart.addSeries(LightweightCharts.LineSeries, {
+        color,
+        lineWidth: 2,
+        priceLineVisible: false,
+        lastValueVisible: false
+      });
+    }
+
+    function readFavorites() {
+      try {
+        const stored = JSON.parse(localStorage.getItem("asset-favorites") || '["XRP","xyz:SP500","xyz:XYZ100","xyz:GOLD","xyz:EUR","XLM","HBAR","BTC","NEAR"]');
+        return Array.isArray(stored) ? stored : ["XRP","xyz:SP500","xyz:XYZ100","xyz:GOLD","xyz:EUR","XLM","HBAR","BTC","NEAR"];
+      } catch {
+        return ["XRP","xyz:SP500","xyz:XYZ100","xyz:GOLD","xyz:EUR","XLM","HBAR","BTC","NEAR"];
+      }
+    }
+
+    let favorites = readFavorites();
+
+    function updateFavoriteMenus() {
+      favoriteSelect.replaceChildren();
+      compareSelect.replaceChildren(new Option("None", ""));
+
+      favorites.forEach(coin => {
+        favoriteSelect.add(new Option(coin, coin));
+        compareSelect.add(new Option(coin, coin));
+      });
+
+      if (!favorites.includes(favoriteSelect.value)) {
+        favoriteSelect.value = favorites[0] || "";
+      }
+    }
+
+    function saveFavorites() {
+      localStorage.setItem("asset-favorites", JSON.stringify(favorites));
+    }
+
+    const DB_NAME = "asset-candle-cache";
+    const STORE_NAME = "candles";
+
+    function openCacheDb() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, 1);
+
+        request.onupgradeneeded = () => {
+          request.result.createObjectStore(STORE_NAME, { keyPath: "id" });
+        };
+
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    async function getCachedCandles(coin, interval) {
+      const db = await openCacheDb();
+
+      return new Promise((resolve, reject) => {
+        const request = db.transaction(STORE_NAME).objectStore(STORE_NAME)
+          .get(`${coin}|${interval}`);
+
+        request.onsuccess = () => resolve(request.result?.candles || []);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    async function saveCachedCandles(coin, interval, candlesData) {
+      const db = await openCacheDb();
+
+      return new Promise((resolve, reject) => {
+        const transaction = db.transaction(STORE_NAME, "readwrite");
+        transaction.objectStore(STORE_NAME).put({
+          id: `${coin}|${interval}`,
+          coin,
+          interval,
+          candles: candlesData
+        });
+
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+      });
+    }
+
+    async function getAllCachedData() {
+      const db = await openCacheDb();
+
+      return new Promise((resolve, reject) => {
+        const request = db.transaction(STORE_NAME).objectStore(STORE_NAME).getAll();
+        request.onsuccess = () => resolve(request.result || []);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    async function updateCachedCandles(coin, interval) {
+      const existing = await getCachedCandles(coin, interval);
+      const now = Date.now();
+
+      const intervalMs = interval === "4h"
+        ? 4 * 60 * 60 * 1000
+        : 24 * 60 * 60 * 1000;
+
+      // Initial history: 2.5 years for daily; 0.5 years for 4H.
+      const initialHistoryMs = interval === "4h"
+        ? 0.5 * 365 * 24 * 60 * 60 * 1000
+        : 2.5 * 365 * 24 * 60 * 60 * 1000;
+
+      // Cached timestamps are seconds; API startTime/endTime use milliseconds.
+      const startTime = existing.length
+        ? Math.max(0, existing[existing.length - 1].time * 1000 - intervalMs)
+        : now - initialHistoryMs;
+
+      const response = await fetch(API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "candleSnapshot",
+          req: { coin, interval, startTime, endTime: now }
+        })
+      });
+
+      if (!response.ok) throw new Error(`${coin}: HTTP ${response.status}`);
+
+      const rows = await response.json();
+      if (!Array.isArray(rows)) throw new Error(`${coin}: unexpected API response`);
+
+      const newCandles = rows.map(row => ({
+        time: Math.floor(Number(row.t) / 1000),
+        open: Number(row.o),
+        high: Number(row.h),
+        low: Number(row.l),
+        close: Number(row.c)
+      })).filter(c =>
+        Number.isFinite(c.time) &&
+        [c.open, c.high, c.low, c.close].every(Number.isFinite)
+      );
+
+      const merged = new Map(existing.map(c => [c.time, c]));
+      for (const candle of newCandles) merged.set(candle.time, candle);
+
+      const result = [...merged.values()].sort((a, b) => a.time - b.time);
+      await saveCachedCandles(coin, interval, result);
+      return result;
+    }
+
+
+
+    function calculateSma(data, period) {
+      const result = [];
+      for (let i = period - 1; i < data.length; i++) {
+        const window = data.slice(i - period + 1, i + 1);
+        const average = window.reduce((sum, candle) => sum + candle.close, 0) / period;
+        result.push({ time: data[i].time, value: average });
+      }
+      return result;
+    }
+
+    function divideCandles(primary, secondary) {
+      const otherByTime = new Map(secondary.map(c => [c.time, c]));
+      return primary.flatMap(a => {
+        const b = otherByTime.get(a.time);
+        if (!b || b.open === 0 || b.high === 0 || b.low === 0 || b.close === 0) return [];
+
+        // Ratio OHLC uses conservative high/low bounds.
+        return [{
+          time: a.time,
+          open: a.open / b.open,
+          high: a.high / b.high,
+          low: a.low / b.low,
+          close: a.close / b.close
+        }];
+      });
+    }
+
+    async function refreshChart(forceUpdate = false) {
+      const mainCoin = favoriteSelect.value;
+      const compareCoin = compareSelect.value;
+
+      if (!mainCoin) {
+        statusEl.textContent = "Add an asset to begin.";
+        return;
+      }
+
+      statusEl.textContent = "Loading…";
+
+      try {
+        let primary = await getCachedCandles(mainCoin, selectedInterval);
+        if (forceUpdate || primary.length === 0) {
+          statusEl.textContent = "Fetching " + mainCoin + "…";
+          primary = await updateCachedCandles(mainCoin, selectedInterval);
+        }
+
+        let displayData = primary;
+
+        if (compareCoin) {
+          let secondary = await getCachedCandles(compareCoin, selectedInterval);
+          if (forceUpdate || secondary.length === 0) {
+            statusEl.textContent = "Fetching " + compareCoin + "…";
+            secondary = await updateCachedCandles(compareCoin, selectedInterval);
+          }
+
+          displayData = divideCandles(primary, secondary);
+        }
+
+
+
+        if (!displayData.length) throw new Error("No overlapping candle data found.");
+
+        const intervalMA = selectedInterval === "4h" ? 300 : 350;
+
+        candles.setData(displayData);
+        sma10.setData(calculateSma(displayData, 10));
+        sma50.setData(calculateSma(displayData, 50));
+        sma350.setData(calculateSma(displayData, intervalMA));
+
+        const last = displayData[displayData.length - 1];
+        const lastCandle = displayData[displayData.length - 1];
+        candles.applyOptions({
+          priceLineColor: lastCandle.close >= lastCandle.open ? "#08cf2d" : "#e03610"
+        });
+
+        const viewDuration = selectedInterval === "4h"
+          ? 30 * 24 * 60 * 60 * 1000  // show about 30 days on 4H
+          : SIX_MONTHS_MS;             // show about 6 months on 1D
+
+        const initialFrom = Math.max(
+          displayData[0].time,
+          last.time - viewDuration / 1000
+        );
+
+        chart.timeScale().setVisibleRange({ from: initialFrom, to: last.time });
+
+        const intervalLabel = selectedInterval === "4h" ? "4H" : "1D";
+
+        statusEl.textContent = compareCoin
+          ? `${mainCoin} / ${compareCoin} · ${intervalLabel}`
+          : `${mainCoin} · ${intervalLabel}`;
+
+      } catch (error) {
+        console.error(error);
+        statusEl.textContent = error.message || "Could not load data.";
+      }
+    }
+
+    document.getElementById("addFavorite").addEventListener("click", () => {
+      const input = document.getElementById("newCoin");
+      const coin = input.value.trim();
+      if (!coin) return;
+
+      if (!favorites.includes(coin)) {
+        favorites.push(coin);
+        saveFavorites();
+      }
+      updateFavoriteMenus();
+      favoriteSelect.value = coin;
+      input.value = "";
+      refreshChart();
+    });
+    document.getElementById("removeFavorite").addEventListener("click", () => {
+      const coin = favoriteSelect.value;
+      if (!coin) return;
+
+      favorites = favorites.filter(item => item !== coin);
+      saveFavorites();
+      updateFavoriteMenus();
+      refreshChart();
+    });
+
+
+    document.getElementById("refreshData").addEventListener("click", () => {
+      refreshChart(true);
+    });
+
+    document.getElementById("exportData").addEventListener("click", async () => {
+      const backup = await getAllCachedData();
+      const blob = new Blob([JSON.stringify(backup)], {
+        type: "application/json"
+      });
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "asset-candle-backup.json";
+      link.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("importButton").addEventListener("click", () => {
+      document.getElementById("importFile").click();
+    });
+
+    document.getElementById("importFile").addEventListener("change", async event => {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      try {
+        const backup = JSON.parse(await file.text());
+        if (!Array.isArray(backup)) throw new Error("Invalid backup file");
+
+        for (const item of backup) {
+          if (
+            typeof item.coin === "string" &&
+            typeof item.interval === "string" &&
+            Array.isArray(item.candles)
+          ) {
+            await saveCachedCandles(item.coin, item.interval, item.candles);
+          }
+        }
+
+        event.target.value = "";
+        await refreshChart();
+        statusEl.textContent = "Backup imported.";
+      } catch (error) {
+        console.error(error);
+        statusEl.textContent = "Could not import that backup file.";
+      }
+    });
+
+
+    document.querySelectorAll(".timeframe").forEach(button => {
+      button.addEventListener("click", () => {
+        selectedInterval = button.dataset.interval;
+
+        document.querySelectorAll(".timeframe").forEach(item => {
+          item.classList.toggle("active", item === button);
+        });
+
+        refreshChart();
+      });
+    });
+
+
+    document.getElementById("newCoin").addEventListener("keydown", event => {
+      if (event.key === "Enter") document.getElementById("addFavorite").click();
+    });
+
+    favoriteSelect.addEventListener("change", refreshChart);
+    compareSelect.addEventListener("change", refreshChart);
+
+    function resizeChart() {
+      chart.applyOptions({
+        width: chartEl.clientWidth,
+        height: chartEl.clientHeight
+      });
+    }
+
+    new ResizeObserver(resizeChart).observe(chartEl);
+    window.addEventListener("resize", resizeChart);
+    updateFavoriteMenus();
+    refreshChart();
+
+  </script>
+</body>
+</html>
