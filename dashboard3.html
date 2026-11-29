@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Strategy dashboard</title>
+  <style>
+    body {
+      font: 15px system-ui, sans-serif;
+      max-width: 1100px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      color: #222;
+    }
+    h1, h2 { margin-bottom: .5rem; }
+    button, input, select { font: inherit; padding: .4rem; }
+    button { cursor: pointer; }
+    table { border-collapse: collapse; width: 100%; margin: .75rem 0 1.5rem; }
+    th, td { border: 1px solid #ccc; padding: .45rem; text-align: right; }
+    th:first-child, td:first-child { text-align: left; }
+    .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .5rem 0; }
+    .status { margin: 1rem 0; white-space: pre-wrap; }
+    .note { color: #555; }
+  </style>
+</head>
+<body>
+  <h1>Strategy dashboard</h1>
+  <p class="note">
+    Daily candles; rebalance to target allocations when any asset crosses its 50-day SMA.
+    This is a backtest and manual trade tracker, not an order-execution tool.
+  </p>
+
+  <div class="row">
+    <label>Start date <input id="startDate" type="date"></label>
+    <label>End date <input id="endDate" type="date"></label>
+  </div>
+
+  <h2>Assets and target allocations</h2>
+  <div id="assets"></div>
+  <div class="row">
+    <button id="addAsset">Add asset</button>
+    <button id="saveSettings">Save settings</button>
+    <button id="refresh">Fetch candles and calculate</button>
+    <span id="allocationTotal"></span>
+  </div>
+
+  <h2>Manual trade entry</h2>
+  <div class="row">
+    <label>Date <input id="tradeDate" type="date"></label>
+    <label>Coin <select id="tradeCoin"></select></label>
+    <label>Side
+      <select id="tradeSide">
+        <option>BUY</option>
+        <option>SELL</option>
+      </select>
+    </label>
+    <label>Quantity <input id="tradeQty" type="number" min="0" step="any"></label>
+    <label>Price <input id="tradePrice" type="number" min="0" step="any"></label>
+    <label>Fee <input id="tradeFee" type="number" min="0" step="any" value="0"></label>
+    <button id="addTrade">Add trade</button>
+  </div>
+
+  <div class="row">
+    <button id="exportData">Export data</button>
+    <label>Import data <input id="importFile" type="file" accept=".json,application/json"></label>
+  </div>
+
+  <h2>Portfolio comparison</h2>
+  <div id="status" class="status">Set your date range and assets, then fetch candles.</div>
+  <div id="results"></div>
+  <div id="tradesTable"></div>
+
+<script>
+const API = "https://api.hyperliquid.xyz/info";
+const SETTINGS_KEY = "hl_dashboard_settings_v1";
+const TRADES_KEY = "hl_dashboard_trades_v1";
+
+let settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null")
+  || [{ coin: "BTC", weight: 50 }, { coin: "ETH", weight: 50 }];
+let trades = JSON.parse(localStorage.getItem(TRADES_KEY) || "[]");
+
+const $ = id => document.getElementById(id);
+const number = x => Number(x).toLocaleString(undefined, { maximumFractionDigits: 6 });
+const money = x => Number(x).toLocaleString(undefined, {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2
+});
+
+const today = new Date().toISOString().slice(0, 10);
+const oneYearsAgo = new Date(Date.now() - 1 * 365 * 24 * 60 * 60 * 1000)
+  .toISOString().slice(0, 10);
+
+$("startDate").value = oneYearsAgo;
+$("endDate").value = today;
+$("tradeDate").value = today;
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[c]));
+}
+
+function renderAssets() {
+  const host = $("assets");
+  host.innerHTML = "";
+
+  settings.forEach((asset, i) => {
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = `
+      <label>Hyperliquid coin
+        <input class="coin" value="${escapeHtml(asset.coin)}" placeholder="BTC">
+      </label>
+      <label>Target allocation (%)
+        <input class="weight" type="number" min="0" step="any" value="${asset.weight}">
+      </label>
+      <button type="button" class="remove">Remove</button>`;
+
+    row.querySelector(".coin").oninput = event => {
+      settings[i].coin = event.target.value.trim();
+      renderTradeCoins();
+    };
+    row.querySelector(".weight").oninput = event => {
+      settings[i].weight = Number(event.target.value);
+      updateTotal();
+    };
+    row.querySelector(".remove").onclick = () => {
+      settings.splice(i, 1);
+      renderAssets();
+    };
+
+    host.appendChild(row);
+  });
+
+  renderTradeCoins();
+  updateTotal();
+}
+
+function updateTotal() {
+  const total = settings.reduce((sum, asset) => sum + (Number(asset.weight) || 0), 0);
+  $("allocationTotal").textContent = `Total: ${total.toFixed(2)}%`;
+  $("allocationTotal").style.color =
+    Math.abs(total - 100) < 0.001 ? "green" : "crimson";
+}
+
+function renderTradeCoins() {
+  const select = $("tradeCoin");
+  const previous = select.value;
+
+  select.innerHTML = settings.map(asset =>
+    `<option value="${escapeHtml(asset.coin)}">${escapeHtml(asset.coin)}</option>`
+  ).join("");
+
+  if ([...select.options].some(option => option.value === previous)) {
+    select.value = previous;
+  }
+}
+
+function saveAll() {
+  settings = settings
+    .map(asset => ({
+      coin: String(asset.coin).trim(),
+      weight: Number(asset.weight)
+    }))
+    .filter(asset => asset.coin);
+
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  localStorage.setItem(TRADES_KEY, JSON.stringify(trades));
+}
+
+$("addAsset").onclick = () => {
+  settings.push({ coin: "", weight: 0 });
+  renderAssets();
+};
+
+$("saveSettings").onclick = () => {
+  saveAll();
+  $("status").textContent = "Settings saved in this browser.";
+};
+
+$("addTrade").onclick = () => {
+  const trade = {
+    date: $("tradeDate").value || new Date().toISOString().slice(0, 10),
+    coin: $("tradeCoin").value,
+    side: $("tradeSide").value,
+    quantity: Number($("tradeQty").value),
+    price: Number($("tradePrice").value),
+    fee: Number($("tradeFee").value || 0)
+  };
+
+  if (!trade.coin || !(trade.quantity > 0) || !(trade.price > 0) || trade.fee < 0) {
+    alert("Enter a coin, positive quantity and price, and a non-negative fee.");
+    return;
+  }
+
+  trades.push(trade);
+  saveAll();
+  $("tradeQty").value = "";
+  $("tradePrice").value = "";
+  $("tradeFee").value = "0";
+  renderTrades();
+  $("status").textContent = "Trade saved in this browser.";
+};
+
+$("exportData").onclick = () => {
+  saveAll();
+  const blob = new Blob(
+    [JSON.stringify({ settings, trades }, null, 2)],
+    { type: "application/json" }
+  );
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "strategy-dashboard-data.json";
+  link.click();
+  URL.revokeObjectURL(url);
+};
+
+$("importFile").onchange = async event => {
+  try {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const data = JSON.parse(await file.text());
+    if (!Array.isArray(data.settings) || !Array.isArray(data.trades)) {
+      throw new Error("Invalid file format.");
+    }
+
+    settings = data.settings;
+    trades = data.trades;
+    saveAll();
+    renderAssets();
+    renderTrades();
+    $("status").textContent = "Imported settings and trades.";
+  } catch (error) {
+    alert("Could not import file: " + error.message);
+  }
+};
+
+async function fetchCandles(coin, startDate, endDate) {
+  const start = Date.parse(`${startDate}T00:00:00Z`);
+  // Include the full selected end date.
+  const end = Date.parse(`${endDate}T00:00:00Z`) + 24 * 60 * 60 * 1000 - 1;
+
+  const response = await fetch(API, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      type: "candleSnapshot",
+      req: {
+        coin,
+        interval: "1d",
+        startTime: start,
+        endTime: end
+      }
+    })
+  });
+
+  if (!response.ok) {
+    throw new Error(`${coin}: HTTP ${response.status}`);
+  }
+
+  const data = await response.json();
+  if (!Array.isArray(data) || data.length === 0) {
+    throw new Error(`${coin}: no candles returned; check the coin name and date range.`);
+  }
+
+  return data
+    .map(candle => ({
+      date: new Date(Number(candle.t)).toISOString().slice(0, 10),
+      close: Number(candle.c)
+    }))
+    .filter(candle => Number.isFinite(candle.close))
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+function sma(values, index, period = 50) {
+  if (index < period - 1) return null;
+  let total = 0;
+  for (let i = index - period + 1; i <= index; i++) {
+    total += values[i];
+  }
+  return total / period;
+}
+
+
+function accountTrades() {
+  const lots = Object.fromEntries(settings.map(asset => [asset.coin, []]));
+  const realized = Object.fromEntries(settings.map(asset => [asset.coin, 0]));
+  const sortedTrades = [...trades].sort((a, b) => a.date.localeCompare(b.date));
+
+  for (const trade of sortedTrades) {
+    if (!lots[trade.coin]) continue;
+
+    let quantity = Number(trade.quantity);
+    const price = Number(trade.price);
+    const fee = Number(trade.fee || 0);
+
+    if (!(quantity > 0) || !(price >= 0) || !(fee >= 0)) continue;
+
+    if (trade.side === "BUY") {
+      lots[trade.coin].push({
+        quantity,
+        costPerUnit: price + fee / quantity
+      });
+    } else {
+      const held = lots[trade.coin].reduce((sum, lot) => sum + lot.quantity, 0);
+
+      if (quantity > held + 1e-9) {
+        throw new Error(
+          `Sell of ${quantity} ${trade.coin} exceeds tracked holdings (${held}). ` +
+          "Short positions are not supported."
+        );
+      }
+
+      let remaining = quantity;
+      const proceedsPerUnit = price - fee / quantity;
+
+      while (remaining > 1e-9) {
+        const lot = lots[trade.coin][0];
+        const matched = Math.min(remaining, lot.quantity);
+
+        realized[trade.coin] += matched * (proceedsPerUnit - lot.costPerUnit);
+        lot.quantity -= matched;
+        remaining -= matched;
+
+        if (lot.quantity <= 1e-9) lots[trade.coin].shift();
+      }
+    }
+  }
+
+  return { lots, realized };
+}
+
+function renderResults(prices) {
+  const latestPrices = Object.fromEntries(settings.map((asset, i) => [
+    asset.coin,
+    prices[i][prices[i].length - 1].close
+  ]));
+
+  const { lots, realized } = accountTrades();
+
+  const quantities = Object.fromEntries(settings.map(asset => [
+    asset.coin,
+    lots[asset.coin].reduce((sum, lot) => sum + lot.quantity, 0)
+  ]));
+
+  const values = Object.fromEntries(settings.map(asset => [
+    asset.coin,
+    quantities[asset.coin] * latestPrices[asset.coin]
+  ]));
+
+  const portfolioValue = Object.values(values).reduce((sum, value) => sum + value, 0);
+
+  let html = `<p>
+    Prices through: ${prices[0][prices[0].length - 1].date}<br>
+    Manual-trade portfolio value: ${money(portfolioValue)}
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Coin</th>
+        <th>Latest price</th>
+        <th>Quantity</th>
+        <th>Current value</th>
+        <th>Current weight</th>
+        <th>Target weight</th>
+        <th>Target value</th>
+        <th>Buy / (sell) to target</th>
+        <th>Realized P&amp;L</th>
+        <th>Unrealized P&amp;L</th>
+      </tr>
+    </thead>
+    <tbody>`;
+
+  settings.forEach(asset => {
+    const targetWeight = Number(asset.weight) / 100;
+    const currentWeight = portfolioValue ? values[asset.coin] / portfolioValue : 0;
+    const targetValue = portfolioValue * targetWeight;
+    const difference = targetValue - values[asset.coin];
+
+    const unrealized = lots[asset.coin].reduce(
+      (sum, lot) => sum + lot.quantity * (latestPrices[asset.coin] - lot.costPerUnit),
+      0
+    );
+
+    html += `<tr>
+      <td>${escapeHtml(asset.coin)}</td>
+      <td>${number(latestPrices[asset.coin])}</td>
+      <td>${number(quantities[asset.coin])}</td>
+      <td>${money(values[asset.coin])}</td>
+      <td>${(currentWeight * 100).toFixed(2)}%</td>
+      <td>${targetWeight.toFixed(4).replace(/0+$/, "").replace(/\.$/, "")}%</td>
+      <td>${money(targetValue)}</td>
+      <td>${money(difference)}</td>
+      <td>${money(realized[asset.coin])}</td>
+      <td>${money(unrealized)}</td>
+    </tr>`;
+  });
+
+  html += "</tbody></table>";
+  $("results").innerHTML = html;
+}
+
+
+function renderTrades() {
+  const host = $("tradesTable");
+
+  if (!trades.length) {
+    host.innerHTML = "<p>No manual trades entered.</p>";
+    return;
+  }
+
+  host.innerHTML = `<h3>Entered trades</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th><th>Coin</th><th>Side</th><th>Quantity</th>
+          <th>Price</th><th>Fee</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${trades.map((trade, i) => `<tr>
+          <td>${escapeHtml(trade.date)}</td>
+          <td>${escapeHtml(trade.coin)}</td>
+          <td>${escapeHtml(trade.side)}</td>
+          <td>${number(trade.quantity)}</td>
+          <td>${number(trade.price)}</td>
+          <td>${number(trade.fee)}</td>
+          <td>
+            <button onclick="editTrade(${i})">Edit</button>
+            <button onclick="deleteTrade(${i})">Delete</button>
+          </td>
+        </tr>`).join("")}
+      </tbody>
+    </table>`;
+}
+
+window.editTrade = index => {
+  const trade = trades[index];
+  if (!trade) return;
+
+  const date = prompt("Trade date (YYYY-MM-DD):", trade.date);
+  if (date === null) return;
+
+  const coin = prompt("Coin identifier:", trade.coin);
+  if (coin === null) return;
+
+  const side = prompt("Side (BUY or SELL):", trade.side);
+  if (side === null) return;
+
+  const quantity = prompt("Quantity:", trade.quantity);
+  if (quantity === null) return;
+
+  const price = prompt("Price:", trade.price);
+  if (price === null) return;
+
+  const fee = prompt("Fee:", trade.fee);
+  if (fee === null) return;
+
+  const updated = {
+    date: date.trim(),
+    coin: coin.trim(),
+    side: side.trim().toUpperCase(),
+    quantity: Number(quantity),
+    price: Number(price),
+    fee: Number(fee)
+  };
+
+  if (
+    !updated.date ||
+    !updated.coin ||
+    !["BUY", "SELL"].includes(updated.side) ||
+    !(updated.quantity > 0) ||
+    !(updated.price > 0) ||
+    !(updated.fee >= 0)
+  ) {
+    alert("Trade not changed: check the date, coin, side, quantity, price, and fee.");
+    return;
+  }
+
+  trades[index] = updated;
+  saveAll();
+  renderTrades();
+  $("status").textContent = "Trade updated.";
+};
+
+window.deleteTrade = index => {
+  trades.splice(index, 1);
+  saveAll();
+  renderTrades();
+};
+
+
+$("refresh").onclick = async () => {
+  try {
+    saveAll();
+
+    const startDate = $("startDate").value;
+    const endDate = $("endDate").value;
+    if (!startDate || !endDate || startDate > endDate) {
+      throw new Error("Choose valid dates; the start date must not be after the end date.");
+    }
+
+    const total = settings.reduce((sum, asset) => sum + Number(asset.weight || 0), 0);
+    if (!settings.length || settings.some(asset => !asset.coin)) {
+      throw new Error("Enter a coin name for every asset.");
+    }
+    if (Math.abs(total - 100) > 0.001) {
+      throw new Error(`Target allocations must sum to 100% (currently ${total}%).`);
+    }
+
+    const coins = settings.map(asset => asset.coin);
+    if (new Set(coins).size !== coins.length) {
+      throw new Error("Each coin must appear only once.");
+    }
+
+    $("status").textContent = "Fetching daily candles…";
+    $("results").innerHTML = "";
+
+    const prices = await Promise.all(
+      settings.map(asset => fetchCandles(asset.coin, startDate, endDate))
+    );
+
+    renderResults(prices);
+    $("status").textContent = "Updated successfully.";
+  } catch (error) {
+    $("status").textContent = "Could not update: " + error.message;
+  }
+};
+
+renderAssets();
+renderTrades();
+</script>
+</body>
+</html>
