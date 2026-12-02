@@ -26,7 +26,7 @@
 <body>
   <h1>Strategy dashboard</h1>
   <p class="note">
-    Daily candles; rebalance to target allocations when any asset crosses its 50-day SMA.
+    Demo; rebalance to target allocations.
     This is a backtest and manual trade tracker, not an order-execution tool.
   </p>
 
@@ -35,6 +35,9 @@
     <label>End date <input id="endDate" type="date"></label>
   </div>
 
+  <div class="row"></div>
+  <hr>
+  
   <h2>Assets and target allocations</h2>
   <div id="assets"></div>
   <div class="row">
@@ -44,6 +47,9 @@
     <span id="allocationTotal"></span>
   </div>
 
+  <div class="row"></div>
+  <hr>
+  
   <h2>Manual trade entry</h2>
   <div class="row">
     <label>Date <input id="tradeDate" type="date"></label>
@@ -54,6 +60,8 @@
         <option>SELL</option>
       </select>
     </label>
+  </div>
+  <div class="row">
     <label>Quantity <input id="tradeQty" type="number" min="0" step="any"></label>
     <label>Price <input id="tradePrice" type="number" min="0" step="any"></label>
     <label>Fee <input id="tradeFee" type="number" min="0" step="any" value="0"></label>
@@ -65,11 +73,16 @@
     <label>Import data <input id="importFile" type="file" accept=".json,application/json"></label>
   </div>
 
+  <div class="row"></div>
+  <hr>
+  
   <h2>Portfolio comparison</h2>
   <div id="status" class="status">Set your date range and assets, then fetch candles.</div>
   <div id="results"></div>
   <div id="tradesTable"></div>
 
+  <div class="row"></div>
+  
 <script>
 const API = "https://api.hyperliquid.xyz/info";
 const SETTINGS_KEY = "hl_dashboard_settings_v1";
@@ -89,8 +102,10 @@ const money = x => Number(x).toLocaleString(undefined, {
 const today = new Date().toISOString().slice(0, 10);
 const oneYearsAgo = new Date(Date.now() - 1 * 365 * 24 * 60 * 60 * 1000)
   .toISOString().slice(0, 10);
-
-$("startDate").value = oneYearsAgo;
+const oneDayAgo = new Date(Date.now() - 1 * 1 * 24 * 60 * 60 * 1000)
+  .toISOString().slice(0, 10);
+  
+$("startDate").value = oneDayAgo;
 $("endDate").value = today;
 $("tradeDate").value = today;
 
@@ -378,9 +393,9 @@ function renderResults(prices) {
     <tbody>`;
 
   settings.forEach(asset => {
-    const targetWeight = Number(asset.weight) / 100;
+    const targetWeight = Number(asset.weight);
     const currentWeight = portfolioValue ? values[asset.coin] / portfolioValue : 0;
-    const targetValue = portfolioValue * targetWeight;
+    const targetValue = portfolioValue * targetWeight / 100;
     const difference = targetValue - values[asset.coin];
 
     const unrealized = lots[asset.coin].reduce(
