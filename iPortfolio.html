@@ -1,0 +1,2125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>iPortfolio</title>
+  <style>
+    /* ==========================================================================
+       CSS VARIABLES & THEME TOKENS (Hyperliquid-Inspired Institutional Dark UI)
+       ========================================================================== */
+    :root {
+      --bg-canvas: #0b0e11;
+      --bg-surface: #12161c;
+      --bg-surface-elevated: #181d25;
+      --bg-input: #0e1217;
+      --bg-hover: #1e242e;
+      --border-subtle: #232a35;
+      --border-strong: #323c4b;
+
+      --text-primary: #f0f4f8;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --accent-teal: #50e3c2;
+      --accent-teal-dim: rgba(80, 227, 194, 0.12);
+      --accent-teal-border: rgba(80, 227, 194, 0.35);
+
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.13);
+      --green-border: rgba(16, 185, 129, 0.35);
+
+      --red: #f43f5e;
+      --red-bg: rgba(244, 63, 94, 0.13);
+      --red-border: rgba(244, 63, 94, 0.35);
+
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.13);
+      --amber-border: rgba(245, 158, 11, 0.35);
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+
+      --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      padding-bottom: 60px;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ==========================================================================
+       LAYOUT & HEADER
+       ========================================================================== */
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    header.topbar {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 14px 24px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(8px);
+    }
+
+    .topbar-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      background: linear-gradient(135deg, #50e3c2 0%, #0ea5e9 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #061014;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      font-size: 15px;
+      box-shadow: 0 0 16px rgba(80, 227, 194, 0.3);
+    }
+
+    .brand-title h1 {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-title span {
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: block;
+    }
+
+    .utility-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ==========================================================================
+       CARDS & SECTIONS
+       ========================================================================== */
+    section.panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.01);
+    }
+
+    .panel-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .step-badge {
+      background: var(--accent-teal-dim);
+      color: var(--accent-teal);
+      border: 1px solid var(--accent-teal-border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .panel-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .panel-subtitle {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .panel-body {
+      padding: 20px;
+    }
+
+    /* ==========================================================================
+       BUTTONS, INPUTS & BADGES
+       ========================================================================== */
+    button, .btn {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface-elevated);
+      color: var(--text-primary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    button:hover {
+      background: var(--bg-hover);
+      border-color: #475569;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    button.btn-primary {
+      background: var(--accent-teal);
+      color: #061317;
+      border-color: var(--accent-teal);
+      font-weight: 600;
+    }
+
+    button.btn-primary:hover {
+      background: #6eeed1;
+      border-color: #6eeed1;
+    }
+
+    button.btn-danger {
+      background: var(--red-bg);
+      color: var(--red);
+      border-color: var(--red-border);
+    }
+
+    button.btn-danger:hover {
+      background: rgba(244, 63, 94, 0.22);
+    }
+
+    button.btn-sm {
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+
+    button.btn-icon {
+      padding: 5px 8px;
+    }
+
+    input, select {
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 13px;
+      font-family: var(--font-sans);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent-teal);
+      box-shadow: 0 0 0 2px var(--accent-teal-dim);
+    }
+
+    input.mono-input {
+      font-family: var(--font-mono);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      font-family: var(--font-mono);
+    }
+
+    .badge-green {
+      background: var(--green-bg);
+      color: var(--green);
+      border: 1px solid var(--green-border);
+    }
+
+    .badge-red {
+      background: var(--red-bg);
+      color: var(--red);
+      border: 1px solid var(--red-border);
+    }
+
+    .badge-amber {
+      background: var(--amber-bg);
+      color: var(--amber);
+      border: 1px solid var(--amber-border);
+    }
+
+    .badge-neutral {
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--text-secondary);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .dot-green { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot-amber { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+    .dot-red { background: var(--red); box-shadow: 0 0 8px var(--red); }
+
+    /* ==========================================================================
+       TABLES
+       ========================================================================== */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    th {
+      background: var(--bg-surface-elevated);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .num {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .warn { color: var(--amber); }
+    .muted { color: var(--text-secondary); }
+
+    /* ==========================================================================
+       KPI SUMMARY CARDS (CENTER SECTION)
+       ========================================================================== */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-card {
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .kpi-value {
+      font-size: 21px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+    }
+
+    /* ==========================================================================
+       FORMS & INLINE CONTROLS
+       ========================================================================== */
+    .inline-form {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 12px;
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-field label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+    }
+
+    .weight-input-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .weight-input-wrap input {
+      width: 90px;
+      text-align: right;
+      padding: 5px 8px;
+    }
+
+    .price-cell-wrap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
+    .price-override-input {
+      width: 110px;
+      text-align: right;
+      padding: 4px 8px;
+      font-size: 12px;
+    }
+
+    .rebalance-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .rebalance-buy {
+      background: var(--green-bg);
+      color: var(--green);
+      border: 1px solid var(--green-border);
+    }
+
+    .rebalance-sell {
+      background: var(--red-bg);
+      color: var(--red);
+      border: 1px solid var(--red-border);
+    }
+
+    .rebalance-neutral {
+      background: rgba(148, 163, 184, 0.1);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .api-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-input);
+    }
+
+    .toggle-label input[type="checkbox"] {
+      accent-color: var(--accent-teal);
+      width: 14px;
+      height: 14px;
+    }
+
+    .trade-form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 12px;
+      align-items: end;
+      background: var(--bg-surface-elevated);
+      padding: 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      margin-bottom: 18px;
+    }
+
+    .trade-form-grid input,
+    .trade-form-grid select {
+      width: 100%;
+    }
+
+    /* ==========================================================================
+       TOAST / NOTIFICATION & MODAL
+       ========================================================================== */
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      animation: slideIn 0.2s ease-out;
+    }
+
+    @keyframes slideIn {
+      from { transform: translateY(12px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 90;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      max-width: 440px;
+      width: 100%;
+      padding: 22px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-card h3 {
+      font-size: 16px;
+      margin-bottom: 8px;
+    }
+
+    .modal-card p {
+      color: var(--text-secondary);
+      font-size: 13px;
+      margin-bottom: 18px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    @media (max-width: 768px) {
+      .container { padding: 14px; }
+      .panel-header, .panel-body { padding: 14px; }
+      .kpi-value { font-size: 18px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation & Data Utility Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo">HL</div>
+        <div class="brand-title">
+          <h1>Hyperliquid FIFO Portfolio & Rebalancer</h1>
+          <span>Live Mid-Price Feed &bull; Strict FIFO Lot Accounting &bull; Target Drift Rebalancing</span>
+        </div>
+      </div>
+
+      <div class="utility-bar">
+        <button type="button" class="btn-sm" id="btnExportJson" title="Download portfolio & trade data as JSON">Export JSON</button>
+        <button type="button" class="btn-sm" id="btnImportJson" title="Import portfolio & trade data from JSON">Import JSON</button>
+        <input type="file" id="fileImportInput" accept=".json" style="display:none" />
+        <button type="button" class="btn-sm" id="btnResetDemo" title="Restore sample assets and trades">Reset Demo Data</button>
+        <button type="button" class="btn-sm btn-danger" id="btnClearAll" title="Clear all assets and trades">Clear All</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+
+
+    <!-- ======================================================================
+         2. CENTER SECTION: PORTFOLIO OVERVIEW, FIFO P&L & REBALANCING ENGINE
+         ====================================================================== -->
+    <section class="panel" id="section-portfolio">
+      <div class="panel-header">
+        <div class="panel-title-group">
+          <span class="step-badge">Portfolio</span>
+          <div>
+            <h2 class="panel-title">Portfolio Valuation, FIFO P&amp;L &amp; Rebalancing Calculator</h2>
+            <p class="panel-subtitle">Real-time positions derived from chronological FIFO trade lots and Hyperliquid mid-market prices.</p>
+          </div>
+        </div>
+
+        <div class="api-bar">
+          <span id="apiStatusBadge" class="badge badge-neutral">
+            <span class="status-dot dot-amber" id="apiStatusDot"></span>
+            <span id="apiStatusText">Connecting to Hyperliquid...</span>
+          </span>
+          <span id="lastUpdatedText" class="mono muted" style="font-size: 11px;">Last updated: --</span>
+          <label class="toggle-label" title="Poll Hyperliquid API every 15 seconds">
+            <input type="checkbox" id="autoRefreshToggle" checked />
+            Auto-Refresh (15s)
+          </label>
+          <button type="button" class="btn-primary btn-sm" id="btnRefreshPrices">Refresh Live Prices</button>
+        </div>
+      </div>
+
+      <div class="panel-body">
+        <!-- Summary KPI Cards -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Total Market Value</span>
+            <span class="kpi-value" id="kpiMarketValue">$0.00</span>
+            <span class="kpi-sub" id="kpiAssetCount">0 active assets</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Open Cost Basis (FIFO)</span>
+            <span class="kpi-value" id="kpiCostBasis">$0.00</span>
+            <span class="kpi-sub">Includes buy execution fees</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Unrealised P&amp;L</span>
+            <span class="kpi-value" id="kpiUnrealisedPnl">$0.00</span>
+            <span class="kpi-sub" id="kpiUnrealisedPct">0.00% on open cost</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Realised P&amp;L (FIFO)</span>
+            <span class="kpi-value" id="kpiRealisedPnl">$0.00</span>
+            <span class="kpi-sub">Net of buy &amp; sell fees</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Total Net P&amp;L</span>
+            <span class="kpi-value" id="kpiTotalPnl">$0.00</span>
+            <span class="kpi-sub">Realised + Unrealised</span>
+          </div>
+        </div>
+
+        <!-- Portfolio Holdings & Rebalancing Table -->
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Asset</th>
+                <th class="num">Target %</th>
+                <th class="num">Actual %</th>
+                <th class="num">Open Qty</th>
+                <th class="num">Avg Cost</th>
+                <th class="num">Open Cost</th>
+                <th class="num">Current Price<span class="muted" style="font-weight:400; text-transform:none;"></span></th>
+                <th class="num">Market Value</th>
+                <th class="num">Unrealised P&amp;L</th>
+                <th class="num">Realised P&amp;L</th>
+                <th class="num">Rebalance</th>
+                <th class="num">Rebalance Qty</th>
+              </tr>
+            </thead>
+            <tbody id="portfolioTableBody">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+        <div style="margin-top: 10px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--text-secondary);">
+          <span><strong>Tip:</strong> Click any price input in the <em>Current Price</em> column to enter a manual override (useful for spot/unlisted tokens or offline testing). Clear the input to revert to live Hyperliquid prices.</span>
+          <span><span class="pos">+Delta</span> = Buy to reach target &nbsp;|&nbsp; <span class="neg">-Delta</span> = Sell to reach target</span>
+        </div>
+      </div>
+    </section>
+
+
+        <!-- ======================================================================
+         1. TOP SECTION: ASSET LIST & TARGET ALLOCATION WEIGHTING
+         ====================================================================== -->
+    <section class="panel" id="section-allocations">
+      <div class="panel-header">
+        <div class="panel-title-group">
+          <span class="step-badge">Targets</span>
+          <div>
+            <h2 class="panel-title">Asset List &amp; Preferred Target Allocations</h2>
+            <p class="panel-subtitle">Configure target portfolio weights (%). Add or remove assets tracked in your rebalancing model.</p>
+          </div>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <span id="totalWeightBadge" class="badge badge-green">Total Allocation: 100.00%</span>
+          <button type="button" class="btn-sm" id="btnNormalizeWeights" title="Proportionally scale weights to equal 100%">Normalize to 100%</button>
+        </div>
+      </div>
+
+      <div class="panel-body">
+        <!-- Add Asset Form -->
+        <form id="addAssetForm" class="inline-form" style="margin-bottom: 16px;">
+          <div class="form-field">
+            <label for="newAssetTicker">Asset Ticker (Case-Sensitive HL Symbol)</label>
+            <input type="text" id="newAssetTicker" placeholder="e.g. BTC, kPEPE, PURR/USDC, xyz:GOLD" maxlength="32" required style="width: 245px;" />
+          </div>
+          <div class="form-field">
+            <label for="newAssetWeight">Target Weight (%)</label>
+            <input type="number" id="newAssetWeight" placeholder="e.g. 25" step="0.01" min="0" max="100" required class="mono-input" style="width: 140px;" />
+          </div>
+          <button type="submit" class="btn-primary">+ Add Asset</button>
+        </form>
+
+        <!-- Target Allocation Table -->
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Asset Ticker</th>
+                <th>Hyperliquid Feed Status</th>
+                <th class="num">Preferred Target Weight (%)</th>
+                <th class="num">Target Portfolio Value ($)</th>
+                <th style="text-align: right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="assetTableBody">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ======================================================================
+         3. BOTTOM SECTION: TRADE LOG (ENTER / EDIT / DELETE TRADES)
+         ====================================================================== -->
+    <section class="panel" id="section-trades">
+      <div class="panel-header">
+        <div class="panel-title-group">
+          <span class="step-badge">Trade Log</span>
+          <div>
+            <h2 class="panel-title">Trade Ledger &amp; Execution History</h2>
+            <p class="panel-subtitle">FIFO lots are always calculated strictly in chronological order regardless of table sort direction.</p>
+          </div>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span id="tradeCountBadge" class="badge badge-neutral">0 Trades</span>
+          <button type="button" class="btn-sm" id="btnToggleSortOrder">Sort: Newest First</button>
+        </div>
+      </div>
+
+      <div class="panel-body">
+        <!-- Trade Entry / Edit Form -->
+        <form id="tradeForm" class="trade-form-grid">
+          <input type="hidden" id="editTradeId" value="" />
+
+          <div class="form-field">
+            <label for="tradeAsset">Asset Ticker (Exact Case)</label>
+            <input type="text" id="tradeAsset" list="assetTickerSuggestions" placeholder="e.g. BTC, xyz:GOLD, PURR/USDC" required />
+            <datalist id="assetTickerSuggestions"></datalist>
+          </div>
+
+          <div class="form-field">
+            <label for="tradeSide">Side</label>
+            <select id="tradeSide" required>
+              <option value="BUY">BUY (Long / Add)</option>
+              <option value="SELL">SELL (Close / Reduce)</option>
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label for="tradeDate">Date &amp; Time</label>
+            <input type="datetime-local" id="tradeDate" required />
+          </div>
+
+          <div class="form-field">
+            <label for="tradeQty">Quantity</label>
+            <input type="number" id="tradeQty" step="any" min="0.00000001" placeholder="0.00" required class="mono-input" />
+          </div>
+
+          <div class="form-field">
+            <label for="tradePrice">Execution Price ($)</label>
+            <input type="number" id="tradePrice" step="any" min="0" placeholder="0.00" required class="mono-input" />
+          </div>
+
+          <div class="form-field">
+            <label for="tradeFee">Fee ($)</label>
+            <input type="number" id="tradeFee" step="any" min="0" value="0" placeholder="0.00" required class="mono-input" />
+          </div>
+
+          <div style="display:flex; gap:8px;">
+            <button type="submit" class="btn-primary" id="btnSubmitTrade" style="width:100%;">+ Record Trade</button>
+            <button type="button" id="btnCancelEdit" style="display:none;">Cancel</button>
+          </div>
+        </form>
+
+        <!-- Trades Table -->
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date &amp; Time</th>
+                <th>Asset</th>
+                <th>Side</th>
+                <th class="num">Quantity</th>
+                <th class="num">Exec. Price ($)</th>
+                <th class="num">Gross Notional ($)</th>
+                <th class="num">Fee ($)</th>
+                <th class="num">Net Cash Flow ($)</th>
+                <th style="text-align: right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="tradeTableBody">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Confirmation Modal (Replaces window.confirm) -->
+  <div class="modal-backdrop" id="confirmModal">
+    <div class="modal-card">
+      <h3 id="confirmModalTitle">Confirm Action</h3>
+      <p id="confirmModalMessage">Are you sure you want to proceed?</p>
+      <div class="modal-actions">
+        <button type="button" id="confirmModalCancel">Cancel</button>
+        <button type="button" class="btn-danger" id="confirmModalConfirm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * HYPERLIQUID FIFO PORTFOLIO & REBALANCER APPLICATION
+     * ============================================================================
+     * Architecture:
+     * 1. State Management & LocalStorage Persistence
+     * 2. Hyperliquid Live Mid-Price API Integration (POST https://api.hyperliquid.xyz/info)
+     * 3. Strict Chronological FIFO Lot Accounting Engine
+     * 4. Target Allocation & Rebalancing Delta Calculator
+     * 5. Reactive UI Rendering & Trade/Asset CRUD Handlers
+     */
+
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'hl_fifo_portfolio_state_v1';
+      const HYPERLIQUID_INFO_URL = 'https://api.hyperliquid.xyz/info';
+
+      // Default Demo Dataset so users immediately see live FIFO & Rebalancing math
+      const DEFAULT_ASSETS = [
+        { ticker: 'BTC', targetWeight: 45 },
+        { ticker: 'ETH', targetWeight: 25 },
+        { ticker: 'SOL', targetWeight: 15 },
+        { ticker: 'HYPE', targetWeight: 15 }
+      ];
+
+      const DEFAULT_TRADES = [
+        {
+          id: 'tr_demo_1',
+          asset: 'BTC',
+          side: 'BUY',
+          date: '2025-01-10T10:15',
+          qty: 0.40,
+          price: 88000,
+          fee: 17.60
+        },
+        {
+          id: 'tr_demo_2',
+          asset: 'BTC',
+          side: 'BUY',
+          date: '2025-02-04T14:30',
+          qty: 0.25,
+          price: 94000,
+          fee: 11.75
+        },
+        {
+          id: 'tr_demo_3',
+          asset: 'BTC',
+          side: 'SELL',
+          date: '2025-02-20T09:45',
+          qty: 0.20,
+          price: 98500,
+          fee: 9.85
+        },
+        {
+          id: 'tr_demo_4',
+          asset: 'ETH',
+          side: 'BUY',
+          date: '2025-01-12T11:00',
+          qty: 8.5,
+          price: 3150,
+          fee: 13.39
+        },
+        {
+          id: 'tr_demo_5',
+          asset: 'ETH',
+          side: 'SELL',
+          date: '2025-02-18T16:20',
+          qty: 2.0,
+          price: 2950,
+          fee: 2.95
+        },
+        {
+          id: 'tr_demo_6',
+          asset: 'SOL',
+          side: 'BUY',
+          date: '2025-01-15T13:10',
+          qty: 65,
+          price: 185,
+          fee: 6.01
+        },
+        {
+          id: 'tr_demo_7',
+          asset: 'HYPE',
+          side: 'BUY',
+          date: '2025-01-22T18:00',
+          qty: 420,
+          price: 21.50,
+          fee: 4.52
+        },
+        {
+          id: 'tr_demo_8',
+          asset: 'HYPE',
+          side: 'SELL',
+          date: '2025-02-25T12:05',
+          qty: 100,
+          price: 26.80,
+          fee: 1.34
+        }
+      ];
+
+      // Application State
+      let state = {
+        assets: [],             // [{ ticker: 'BTC', targetWeight: 45 }]
+        trades: [],             // [{ id, asset, side, date, qty, price, fee }]
+        manualPrices: {},       // { BTC: 95000 } (user overrides)
+        livePrices: {},         // { BTC: 96120.5, ... } (from Hyperliquid allMids)
+        sortNewestFirst: true,
+        autoRefresh: true,
+        lastUpdated: null,
+        apiConnected: false
+      };
+
+      let autoRefreshTimer = null;
+
+      // ==========================================================================
+      // 1. PERSISTENCE (LOCALSTORAGE)
+      // ==========================================================================
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            state.assets = Array.isArray(parsed.assets) ? parsed.assets : structuredClone(DEFAULT_ASSETS);
+            state.trades = Array.isArray(parsed.trades)
+              ? parsed.trades.map((t, i) => ({
+                  ...t,
+                  id: t && t.id ? String(t.id) : `tr_migrated_${Date.now()}_${i}`
+                }))
+              : structuredClone(DEFAULT_TRADES);
+            state.manualPrices = parsed.manualPrices && typeof parsed.manualPrices === 'object' ? parsed.manualPrices : {};
+            state.sortNewestFirst = typeof parsed.sortNewestFirst === 'boolean' ? parsed.sortNewestFirst : true;
+            state.autoRefresh = typeof parsed.autoRefresh === 'boolean' ? parsed.autoRefresh : true;
+            return;
+          }
+        } catch (err) {
+          console.warn('Failed to load saved state from localStorage:', err);
+        }
+        state.assets = structuredClone(DEFAULT_ASSETS);
+        state.trades = structuredClone(DEFAULT_TRADES);
+        state.manualPrices = {};
+      }
+
+      function saveState() {
+        try {
+          const payload = {
+            assets: state.assets,
+            trades: state.trades,
+            manualPrices: state.manualPrices,
+            sortNewestFirst: state.sortNewestFirst,
+            autoRefresh: state.autoRefresh
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (err) {
+          console.warn('Failed to save state to localStorage:', err);
+        }
+      }
+
+      // ==========================================================================
+      // 2. HYPERLIQUID LIVE PRICE API (PERPS + SPOT + HIP-3 BUILDER DEXES)
+      // ==========================================================================
+      async function postHyperliquidInfo(body) {
+        const res = await fetch(HYPERLIQUID_INFO_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        return res.json();
+      }
+
+      async function fetchHyperliquidPrices(silent = false) {
+        const dot = document.getElementById('apiStatusDot');
+        const txt = document.getElementById('apiStatusText');
+        const badge = document.getElementById('apiStatusBadge');
+
+        if (!silent) {
+          dot.className = 'status-dot dot-amber';
+          txt.textContent = 'Syncing Hyperliquid...';
+          badge.className = 'badge badge-neutral';
+        }
+
+        try {
+          const [mainMidsResult, spotResult, perpDexsResult] = await Promise.allSettled([
+            postHyperliquidInfo({ type: 'allMids' }),
+            postHyperliquidInfo({ type: 'spotMetaAndAssetCtxs' }),
+            postHyperliquidInfo({ type: 'perpDexs' })
+          ]);
+
+          const updatedPrices = {};
+          let perpCount = 0;
+          let spotCount = 0;
+          let hip3Count = 0;
+
+          // 1) Main Perpetuals (e.g., BTC, ETH, SOL, HYPE, kPEPE)
+          if (mainMidsResult.status === 'fulfilled' && mainMidsResult.value && typeof mainMidsResult.value === 'object') {
+            for (const [symbol, priceStr] of Object.entries(mainMidsResult.value)) {
+              const num = parseFloat(priceStr);
+              if (!Number.isNaN(num) && num > 0) {
+                updatedPrices[symbol] = num;
+                perpCount++;
+              }
+            }
+          }
+
+          // 2) Spot Markets (e.g., PURR/USDC, @107, HYPE/USDC)
+          if (spotResult.status === 'fulfilled' && Array.isArray(spotResult.value) && spotResult.value.length >= 2) {
+            const spotMeta = spotResult.value[0];
+            const spotCtxs = spotResult.value[1];
+            const tokens = Array.isArray(spotMeta?.tokens) ? spotMeta.tokens : [];
+            const universe = Array.isArray(spotMeta?.universe) ? spotMeta.universe : [];
+
+            const tokenNameByIndex = new Map();
+            tokens.forEach(tok => {
+              if (tok && typeof tok.index === 'number' && tok.name) {
+                tokenNameByIndex.set(tok.index, tok.name);
+              }
+            });
+
+            universe.forEach((pair, idx) => {
+              const ctx = spotCtxs[idx];
+              if (!pair || !ctx) return;
+              const rawPx = ctx.midPx ?? ctx.markPx ?? ctx.prevDayPx;
+              const num = parseFloat(rawPx);
+              if (Number.isNaN(num) || num <= 0) return;
+
+              spotCount++;
+              if (pair.name) {
+                updatedPrices[pair.name] = num;
+              }
+              if (Array.isArray(pair.tokens) && pair.tokens.length >= 2) {
+                const baseName = tokenNameByIndex.get(pair.tokens[0]);
+                const quoteName = tokenNameByIndex.get(pair.tokens[1]);
+                if (baseName && quoteName) {
+                  const pairSlash = `${baseName}/${quoteName}`;
+                  updatedPrices[pairSlash] = num;
+                  if (quoteName === 'USDC' && !(baseName in updatedPrices)) {
+                    updatedPrices[baseName] = num;
+                  }
+                }
+              }
+            });
+          }
+
+          // 3) HIP-3 Builder-Deployed Perpetual Dexes (e.g., xyz:GOLD)
+          const dexNames = new Set();
+          if (perpDexsResult.status === 'fulfilled' && Array.isArray(perpDexsResult.value)) {
+            perpDexsResult.value.forEach(entry => {
+              if (!entry) return;
+              if (typeof entry === 'string' && entry.trim()) {
+                dexNames.add(entry.trim());
+              } else if (typeof entry === 'object' && typeof entry.name === 'string' && entry.name.trim()) {
+                dexNames.add(entry.name.trim());
+              }
+            });
+          }
+
+          // Also include any explicit dex prefix present in user assets or trades
+          [...state.assets.map(a => a.ticker), ...state.trades.map(t => t.asset)].forEach(sym => {
+            if (typeof sym === 'string' && sym.includes(':')) {
+              const prefix = sym.split(':')[0].trim();
+              if (prefix) dexNames.add(prefix);
+            }
+          });
+
+          if (dexNames.size > 0) {
+            const dexList = Array.from(dexNames);
+            const dexResults = await Promise.allSettled(
+              dexList.map(dex => postHyperliquidInfo({ type: 'allMids', dex }))
+            );
+            dexResults.forEach((resItem, idx) => {
+              const dexPrefix = dexList[idx];
+              if (resItem.status === 'fulfilled' && resItem.value && typeof resItem.value === 'object') {
+                for (const [coinKey, priceStr] of Object.entries(resItem.value)) {
+                  const num = parseFloat(priceStr);
+                  if (!Number.isNaN(num) && num > 0) {
+                    const fullKey = coinKey.includes(':') ? coinKey : `${dexPrefix}:${coinKey}`;
+                    updatedPrices[fullKey] = num;
+                    updatedPrices[coinKey] = num;
+                    hip3Count++;
+                  }
+                }
+              }
+            });
+          }
+
+          if (Object.keys(updatedPrices).length === 0) {
+            throw new Error('No market prices returned');
+          }
+
+          state.livePrices = updatedPrices;
+          state.apiConnected = true;
+          state.lastUpdated = new Date();
+
+          dot.className = 'status-dot dot-green';
+          txt.textContent = `HL Live (${perpCount} Perps · ${spotCount} Spot · ${hip3Count} HIP-3)`;
+          badge.className = 'badge badge-green';
+          document.getElementById('lastUpdatedText').textContent =
+            `Last updated: ${state.lastUpdated.toLocaleTimeString()}`;
+
+          renderAll();
+          if (!silent) {
+            showToast('Live prices updated from Hyperliquid.', 'green');
+          }
+        } catch (err) {
+          console.error('Hyperliquid API error:', err);
+          state.apiConnected = false;
+          dot.className = 'status-dot dot-red';
+          txt.textContent = 'HL Feed Offline (Manual Fallback)';
+          badge.className = 'badge badge-red';
+          renderAll();
+          if (!silent) {
+            showToast('Could not reach Hyperliquid API. Use manual price inputs if offline.', 'amber');
+          }
+        }
+      }
+
+      function setupAutoRefresh() {
+        if (autoRefreshTimer) {
+          clearInterval(autoRefreshTimer);
+          autoRefreshTimer = null;
+        }
+        if (state.autoRefresh) {
+          autoRefreshTimer = setInterval(() => {
+            fetchHyperliquidPrices(true);
+          }, 15000);
+        }
+      }
+
+      function getEffectivePrice(ticker) {
+        const sym = String(ticker || '').trim();
+        if (!sym) return { price: 0, source: 'missing' };
+
+        if (Object.prototype.hasOwnProperty.call(state.manualPrices, sym)) {
+          const manual = parseFloat(state.manualPrices[sym]);
+          if (!Number.isNaN(manual) && manual >= 0) {
+            return { price: manual, source: 'manual' };
+          }
+        }
+
+        if (Object.prototype.hasOwnProperty.call(state.livePrices, sym)) {
+          return { price: state.livePrices[sym], source: 'live' };
+        }
+
+        const lower = sym.toLowerCase();
+        const fallbackKey = Object.keys(state.livePrices).find(k => k.toLowerCase() === lower);
+        if (fallbackKey !== undefined) {
+          return { price: state.livePrices[fallbackKey], source: 'live' };
+        }
+
+        return { price: 0, source: 'missing' };
+      }
+
+      // ==========================================================================
+      // 3. STRICT CHRONOLOGICAL FIFO LOT ACCOUNTING ENGINE
+      // ==========================================================================
+      function computeFifoMetrics() {
+        const chronologicalTrades = [...state.trades].sort((a, b) => {
+          const timeA = new Date(a.date).getTime() || 0;
+          const timeB = new Date(b.date).getTime() || 0;
+          if (timeA !== timeB) return timeA - timeB;
+          if (a.side !== b.side) return a.side === 'BUY' ? -1 : 1;
+          return String(a.id).localeCompare(String(b.id));
+        });
+
+        const ledgers = {};
+        const ensureLedger = (sym) => {
+          if (!ledgers[sym]) {
+            ledgers[sym] = {
+              lots: [],
+              realisedPnl: 0,
+              totalFees: 0
+            };
+          }
+          return ledgers[sym];
+        };
+
+        for (const trade of chronologicalTrades) {
+          const sym = String(trade.asset || '').trim();
+          if (!sym) continue;
+          const ledger = ensureLedger(sym);
+          const qty = Math.max(0, Number(trade.qty) || 0);
+          const price = Math.max(0, Number(trade.price) || 0);
+          const fee = Math.max(0, Number(trade.fee) || 0);
+          ledger.totalFees += fee;
+
+          if (qty <= 0) continue;
+
+          if (trade.side === 'BUY') {
+            const totalLotCost = qty * price + fee;
+            const effectiveUnitCost = totalLotCost / qty;
+            ledger.lots.push({
+              remainingQty: qty,
+              unitCost: effectiveUnitCost
+            });
+          } else if (trade.side === 'SELL') {
+            let qtyToClose = qty;
+            let matchedCostBasis = 0;
+
+            while (qtyToClose > 1e-12 && ledger.lots.length > 0) {
+              const oldestLot = ledger.lots[0];
+              const closeQty = Math.min(qtyToClose, oldestLot.remainingQty);
+              matchedCostBasis += closeQty * oldestLot.unitCost;
+              oldestLot.remainingQty -= closeQty;
+              qtyToClose -= closeQty;
+
+              if (oldestLot.remainingQty <= 1e-12) {
+                ledger.lots.shift();
+              }
+            }
+
+            const closedQty = qty - qtyToClose;
+            if (closedQty > 0) {
+              const proportionalProceeds = closedQty * price;
+              const proportionalSellFee = fee * (closedQty / qty);
+              const tradeRealised = proportionalProceeds - matchedCostBasis - proportionalSellFee;
+              ledger.realisedPnl += tradeRealised;
+            }
+          }
+        }
+
+        const results = {};
+        for (const [sym, ledger] of Object.entries(ledgers)) {
+          let openQty = 0;
+          let openCostBasis = 0;
+          for (const lot of ledger.lots) {
+            openQty += lot.remainingQty;
+            openCostBasis += lot.remainingQty * lot.unitCost;
+          }
+          results[sym] = {
+            openQty,
+            openCostBasis,
+            avgUnitCost: openQty > 1e-12 ? openCostBasis / openQty : 0,
+            realisedPnl: ledger.realisedPnl,
+            totalFees: ledger.totalFees
+          };
+        }
+
+        return results;
+      }
+
+      // ==========================================================================
+      // 4. PORTFOLIO & REBALANCING AGGREGATION
+      // ==========================================================================
+      function buildPortfolioSnapshot() {
+        const fifoByAsset = computeFifoMetrics();
+        const assetMap = new Map();
+
+        state.assets.forEach(a => {
+          const sym = String(a.ticker || '').trim();
+          if (sym) {
+            assetMap.set(sym, {
+              ticker: sym,
+              targetWeight: Number(a.targetWeight) || 0,
+              isTargeted: true
+            });
+          }
+        });
+
+        Object.keys(fifoByAsset).forEach(sym => {
+          if (!assetMap.has(sym)) {
+            assetMap.set(sym, {
+              ticker: sym,
+              targetWeight: 0,
+              isTargeted: false
+            });
+          }
+        });
+
+        const rows = [];
+        let totalMarketValue = 0;
+        let totalOpenCostBasis = 0;
+        let totalRealisedPnl = 0;
+        let totalTargetWeight = 0;
+
+        for (const [sym, meta] of assetMap.entries()) {
+          const fifo = fifoByAsset[sym] || {
+            openQty: 0,
+            openCostBasis: 0,
+            avgUnitCost: 0,
+            realisedPnl: 0,
+            totalFees: 0
+          };
+
+          const { price: currentPrice, source: priceSource } = getEffectivePrice(sym);
+          const marketValue = fifo.openQty * currentPrice;
+          const unrealisedPnl = marketValue - fifo.openCostBasis;
+          const unrealisedPct = fifo.openCostBasis > 1e-9 ? (unrealisedPnl / fifo.openCostBasis) * 100 : 0;
+
+          totalMarketValue += marketValue;
+          totalOpenCostBasis += fifo.openCostBasis;
+          totalRealisedPnl += fifo.realisedPnl;
+          totalTargetWeight += meta.targetWeight;
+
+          rows.push({
+            ticker: sym,
+            isTargeted: meta.isTargeted,
+            targetWeight: meta.targetWeight,
+            openQty: fifo.openQty,
+            avgUnitCost: fifo.avgUnitCost,
+            openCostBasis: fifo.openCostBasis,
+            currentPrice,
+            priceSource,
+            marketValue,
+            unrealisedPnl,
+            unrealisedPct,
+            realisedPnl: fifo.realisedPnl
+          });
+        }
+
+        for (const row of rows) {
+          row.actualWeight = totalMarketValue > 1e-9 ? (row.marketValue / totalMarketValue) * 100 : 0;
+          row.targetValue = totalMarketValue * (row.targetWeight / 100);
+          row.rebalanceUsd = row.targetValue - row.marketValue;
+          row.rebalanceQty = row.currentPrice > 1e-12 ? row.rebalanceUsd / row.currentPrice : 0;
+        }
+
+        const totalUnrealisedPnl = totalMarketValue - totalOpenCostBasis;
+        const totalUnrealisedPct = totalOpenCostBasis > 1e-9 ? (totalUnrealisedPnl / totalOpenCostBasis) * 100 : 0;
+        const totalNetPnl = totalRealisedPnl + totalUnrealisedPnl;
+
+        return {
+          rows,
+          totalMarketValue,
+          totalOpenCostBasis,
+          totalUnrealisedPnl,
+          totalUnrealisedPct,
+          totalRealisedPnl,
+          totalNetPnl,
+          totalTargetWeight
+        };
+      }
+
+      // ==========================================================================
+      // 5. FORMATTING & UI HELPERS
+      // ==========================================================================
+      function fmtCurrency(val, showPlus = false) {
+        const num = Number(val) || 0;
+        const absStr = Math.abs(num).toLocaleString('en-US', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+        if (num < -0.0001) return `-$${absStr}`;
+        if (showPlus && num > 0.0001) return `+$${absStr}`;
+        return `$${absStr}`;
+      }
+
+      function fmtPrice(val) {
+        const num = Number(val) || 0;
+        if (num === 0) return '$0.00';
+        if (num < 0.01) return `$${num.toFixed(6)}`;
+        if (num < 1) return `$${num.toFixed(4)}`;
+        return `$${num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
+      }
+
+      function fmtQty(val, showPlus = false) {
+        const num = Number(val) || 0;
+        if (Math.abs(num) < 1e-9) return '0';
+        const abs = Math.abs(num);
+        const decimals = abs >= 100 ? 2 : abs >= 1 ? 4 : 6;
+        const formatted = abs.toLocaleString('en-US', {
+          minimumFractionDigits: 0,
+          maximumFractionDigits: decimals
+        });
+        if (num < -1e-9) return `-${formatted}`;
+        if (showPlus && num > 1e-9) return `+${formatted}`;
+        return formatted;
+      }
+
+      function fmtPct(val, showPlus = false) {
+        const num = Number(val) || 0;
+        const sign = showPlus && num > 0.005 ? '+' : '';
+        return `${sign}${num.toFixed(2)}%`;
+      }
+
+      function pnlClass(val) {
+        if (val > 0.005) return 'pos';
+        if (val < -0.005) return 'neg';
+        return 'muted';
+      }
+
+      function showToast(message, tone = 'neutral') {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        const borderMap = {
+          green: 'var(--green-border)',
+          amber: 'var(--amber-border)',
+          red: 'var(--red-border)',
+          neutral: 'var(--border-strong)'
+        };
+        toast.style.borderColor = borderMap[tone] || borderMap.neutral;
+        toast.textContent = message;
+        container.appendChild(toast);
+
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(8px)';
+          toast.style.transition = 'all 0.2s ease';
+          setTimeout(() => toast.remove(), 220);
+        }, 3200);
+      }
+
+      function openConfirmModal(title, message, onConfirm) {
+        const modal = document.getElementById('confirmModal');
+        document.getElementById('confirmModalTitle').textContent = title;
+        document.getElementById('confirmModalMessage').textContent = message;
+        modal.classList.add('open');
+
+        const btnConfirm = document.getElementById('confirmModalConfirm');
+        const btnCancel = document.getElementById('confirmModalCancel');
+
+        const cleanup = () => {
+          modal.classList.remove('open');
+          btnConfirm.onclick = null;
+          btnCancel.onclick = null;
+        };
+
+        btnCancel.onclick = cleanup;
+        btnConfirm.onclick = () => {
+          cleanup();
+          onConfirm();
+        };
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // ==========================================================================
+      // 6. RENDERING PIPELINE
+      // ==========================================================================
+      function renderAll() {
+        const snapshot = buildPortfolioSnapshot();
+        renderAssetTable(snapshot);
+        renderPortfolioSection(snapshot);
+        renderTradeTable();
+        renderAssetSuggestions();
+      }
+
+      function renderAssetTable(snapshot) {
+        const tbody = document.getElementById('assetTableBody');
+        const badge = document.getElementById('totalWeightBadge');
+        const totalW = snapshot.totalTargetWeight;
+
+        badge.textContent = `Total Allocation: ${totalW.toFixed(2)}%`;
+        if (Math.abs(totalW - 100) < 0.01) {
+          badge.className = 'badge badge-green';
+        } else if (totalW < 100) {
+          badge.className = 'badge badge-amber';
+        } else {
+          badge.className = 'badge badge-red';
+        }
+
+        if (state.assets.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="5" style="text-align:center; padding: 24px;" class="muted">
+                No target assets configured. Add an asset ticker and preferred weighting above.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        tbody.innerHTML = state.assets.map((asset, index) => {
+          const sym = String(asset.ticker || '').trim();
+          const weight = Number(asset.targetWeight) || 0;
+          const targetUsd = snapshot.totalMarketValue * (weight / 100);
+          const { price, source } = getEffectivePrice(sym);
+
+          let feedBadge = `<span class="badge badge-amber">No Price (Set Override)</span>`;
+          if (source === 'live') {
+            feedBadge = `<span class="badge badge-green">HL Live (${fmtPrice(price)})</span>`;
+          } else if (source === 'manual') {
+            feedBadge = `<span class="badge badge-neutral">Manual (${fmtPrice(price)})</span>`;
+          }
+
+          return `
+            <tr>
+              <td><strong class="mono">${escapeHtml(sym)}</strong></td>
+              <td>${feedBadge}</td>
+              <td class="num">
+                <div class="weight-input-wrap">
+                  <input
+                    type="number"
+                    class="mono-input js-asset-weight"
+                    data-index="${index}"
+                    value="${weight}"
+                    step="0.01"
+                    min="0"
+                    max="100"
+                    aria-label="Target weight for ${escapeHtml(sym)}"
+                  />
+                  <span class="muted">%</span>
+                </div>
+              </td>
+              <td class="num">${fmtCurrency(targetUsd)}</td>
+              <td style="text-align: right;">
+                <button type="button" class="btn-danger btn-sm js-delete-asset" data-index="${index}">Delete</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        tbody.querySelectorAll('.js-asset-weight').forEach(input => {
+          input.addEventListener('change', (e) => {
+            const idx = Number(e.target.getAttribute('data-index'));
+            const val = Math.max(0, parseFloat(e.target.value) || 0);
+            if (state.assets[idx]) {
+              state.assets[idx].targetWeight = val;
+              saveState();
+              renderAll();
+            }
+          });
+        });
+
+        tbody.querySelectorAll('.js-delete-asset').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-index'));
+            if (state.assets[idx]) {
+              const removed = state.assets.splice(idx, 1)[0];
+              saveState();
+              renderAll();
+              showToast(`Removed ${removed.ticker} from target allocations.`, 'neutral');
+            }
+          });
+        });
+      }
+
+      function renderPortfolioSection(snapshot) {
+        document.getElementById('kpiMarketValue').textContent = fmtCurrency(snapshot.totalMarketValue);
+        const activeCount = snapshot.rows.filter(r => r.openQty > 1e-9 || r.isTargeted).length;
+        document.getElementById('kpiAssetCount').textContent = `${activeCount} tracked asset${activeCount === 1 ? '' : 's'}`;
+
+        document.getElementById('kpiCostBasis').textContent = fmtCurrency(snapshot.totalOpenCostBasis);
+
+        const uEl = document.getElementById('kpiUnrealisedPnl');
+        uEl.textContent = fmtCurrency(snapshot.totalUnrealisedPnl, true);
+        uEl.className = `kpi-value ${pnlClass(snapshot.totalUnrealisedPnl)}`;
+        document.getElementById('kpiUnrealisedPct').textContent = `${fmtPct(snapshot.totalUnrealisedPct, true)} on open cost`;
+
+        const rEl = document.getElementById('kpiRealisedPnl');
+        rEl.textContent = fmtCurrency(snapshot.totalRealisedPnl, true);
+        rEl.className = `kpi-value ${pnlClass(snapshot.totalRealisedPnl)}`;
+
+        const tEl = document.getElementById('kpiTotalPnl');
+        tEl.textContent = fmtCurrency(snapshot.totalNetPnl, true);
+        tEl.className = `kpi-value ${pnlClass(snapshot.totalNetPnl)}`;
+
+        const tbody = document.getElementById('portfolioTableBody');
+        if (snapshot.rows.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="12" style="text-align:center; padding: 28px;" class="muted">
+                No positions or target assets yet. Add assets above or record trades below.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        tbody.innerHTML = snapshot.rows.map(row => {
+          const sym = escapeHtml(row.ticker);
+          const hasManual = Object.prototype.hasOwnProperty.call(state.manualPrices, row.ticker);
+          const inputVal = hasManual ? state.manualPrices[row.ticker] : '';
+          const placeholderVal = row.priceSource === 'live' ? row.currentPrice : 'Set price';
+
+          let rebClass = 'rebalance-neutral';
+          let rebLabel = 'On Target';
+          if (row.rebalanceUsd > 0.50) {
+            rebClass = 'rebalance-buy';
+            rebLabel = `BUY ${fmtCurrency(row.rebalanceUsd, true)}`;
+          } else if (row.rebalanceUsd < -0.50) {
+            rebClass = 'rebalance-sell';
+            rebLabel = `SELL ${fmtCurrency(row.rebalanceUsd, true)}`;
+          } else {
+            rebLabel = fmtCurrency(row.rebalanceUsd, true);
+          }
+
+          const rebQtyStr = row.currentPrice > 1e-12
+            ? `${fmtQty(row.rebalanceQty, true)} ${sym}`
+            : '--';
+
+          const untrackedBadge = row.isTargeted
+            ? ''
+            : ` <span class="badge badge-neutral" title="Not in target list (0% target)">0% Target</span>`;
+
+          return `
+            <tr>
+              <td><strong class="mono">${sym}</strong>${untrackedBadge}</td>
+              <td class="num">${fmtPct(row.targetWeight)}</td>
+              <td class="num">${fmtPct(row.actualWeight)}</td>
+              <td class="num">${fmtQty(row.openQty)}</td>
+              <td class="num">${row.openQty > 1e-9 ? fmtPrice(row.avgUnitCost) : '--'}</td>
+              <td class="num">${fmtCurrency(row.openCostBasis)}</td>
+              <td class="num">
+                <div class="price-cell-wrap">
+                  <input
+                    type="number"
+                    step="any"
+                    min="0"
+                    class="mono-input price-override-input js-price-override"
+                    data-ticker="${sym}"
+                    value="${inputVal}"
+                    placeholder="${placeholderVal}"
+                    title="${hasManual ? 'Manual override active (clear to use live price)' : 'Live Hyperliquid price (type to override)'}"
+                  />
+                </div>
+              </td>
+              <td class="num"><strong>${fmtCurrency(row.marketValue)}</strong></td>
+              <td class="num ${pnlClass(row.unrealisedPnl)}">
+                ${fmtCurrency(row.unrealisedPnl, true)}
+                <div style="font-size:11px; opacity:0.85;">(${fmtPct(row.unrealisedPct, true)})</div>
+              </td>
+              <td class="num ${pnlClass(row.realisedPnl)}">${fmtCurrency(row.realisedPnl, true)}</td>
+              <td class="num">
+                <span class="rebalance-pill ${rebClass}">${rebLabel}</span>
+              </td>
+              <td class="num ${pnlClass(row.rebalanceQty)}">
+                <strong>${rebQtyStr}</strong>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        tbody.querySelectorAll('.js-price-override').forEach(input => {
+          input.addEventListener('change', (e) => {
+            const ticker = e.target.getAttribute('data-ticker');
+            const raw = e.target.value.trim();
+            if (raw === '') {
+              delete state.manualPrices[ticker];
+              showToast(`Reverted ${ticker} to live Hyperliquid price.`, 'neutral');
+            } else {
+              const num = parseFloat(raw);
+              if (!Number.isNaN(num) && num >= 0) {
+                state.manualPrices[ticker] = num;
+                showToast(`Set manual price for ${ticker}: ${fmtPrice(num)}`, 'neutral');
+              }
+            }
+            saveState();
+            renderAll();
+          });
+        });
+      }
+
+      function renderTradeTable() {
+        const tbody = document.getElementById('tradeTableBody');
+        const countBadge = document.getElementById('tradeCountBadge');
+        const sortBtn = document.getElementById('btnToggleSortOrder');
+
+        countBadge.textContent = `${state.trades.length} Trade${state.trades.length === 1 ? '' : 's'}`;
+        sortBtn.textContent = state.sortNewestFirst ? 'Sort: Newest First' : 'Sort: Oldest First';
+
+        if (state.trades.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="9" style="text-align:center; padding: 26px;" class="muted">
+                No trades recorded yet. Use the form above to log BUY or SELL executions.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        const sorted = [...state.trades].sort((a, b) => {
+          const tA = new Date(a.date).getTime() || 0;
+          const tB = new Date(b.date).getTime() || 0;
+          return state.sortNewestFirst ? tB - tA : tA - tB;
+        });
+
+        tbody.innerHTML = sorted.map(trade => {
+          const sym = escapeHtml(trade.asset);
+          const isBuy = trade.side === 'BUY';
+          const qty = Number(trade.qty) || 0;
+          const price = Number(trade.price) || 0;
+          const fee = Number(trade.fee) || 0;
+          const gross = qty * price;
+          const netCashFlow = isBuy ? -(gross + fee) : (gross - fee);
+
+          let formattedDate = trade.date;
+          try {
+            const d = new Date(trade.date);
+            if (!Number.isNaN(d.getTime())) {
+              formattedDate = d.toLocaleString('en-US', {
+                year: 'numeric',
+                month: 'short',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit'
+              });
+            }
+          } catch (_) {}
+
+          return `
+            <tr>
+              <td class="mono muted">${escapeHtml(formattedDate)}</td>
+              <td><strong class="mono">${sym}</strong></td>
+              <td>
+                <span class="badge ${isBuy ? 'badge-green' : 'badge-red'}">${trade.side}</span>
+              </td>
+              <td class="num">${fmtQty(qty)}</td>
+              <td class="num">${fmtPrice(price)}</td>
+              <td class="num">${fmtCurrency(gross)}</td>
+              <td class="num muted">${fmtCurrency(fee)}</td>
+              <td class="num ${netCashFlow >= 0 ? 'pos' : 'muted'}">${fmtCurrency(netCashFlow, true)}</td>
+              <td style="text-align: right;">
+                <button type="button" class="btn-sm js-edit-trade" data-id="${escapeHtml(String(trade.id))}">Edit</button>
+                <button type="button" class="btn-danger btn-sm js-delete-trade" data-id="${escapeHtml(String(trade.id))}">Delete</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        tbody.querySelectorAll('.js-edit-trade').forEach(btn => {
+          btn.addEventListener('click', () => handleEditTrade(btn.getAttribute('data-id')));
+        });
+
+        tbody.querySelectorAll('.js-delete-trade').forEach(btn => {
+          btn.addEventListener('click', () => handleDeleteTrade(btn.getAttribute('data-id')));
+        });
+      }
+
+      function renderAssetSuggestions() {
+        const datalist = document.getElementById('assetTickerSuggestions');
+        const tickers = new Set([
+          ...state.assets.map(a => String(a.ticker || '').trim()),
+          ...state.trades.map(t => String(t.asset || '').trim()),
+          ...Object.keys(state.livePrices)
+        ]);
+        datalist.innerHTML = Array.from(tickers)
+          .filter(Boolean)
+          .sort((a, b) => a.localeCompare(b))
+          .map(t => `<option value="${escapeHtml(t)}"></option>`)
+          .join('');
+      }
+
+      // ==========================================================================
+      // 7. EVENT HANDLERS (ASSETS, TRADES, IMPORT/EXPORT)
+      // ==========================================================================
+      document.getElementById('addAssetForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const tickerInput = document.getElementById('newAssetTicker');
+        const weightInput = document.getElementById('newAssetWeight');
+
+        const ticker = tickerInput.value.trim();
+        const weight = parseFloat(weightInput.value);
+
+        if (!ticker) {
+          showToast('Please enter a valid asset ticker.', 'amber');
+          return;
+        }
+        if (Number.isNaN(weight) || weight < 0) {
+          showToast('Please enter a valid target weight percentage.', 'amber');
+          return;
+        }
+
+        const existing = state.assets.find(a => a.ticker === ticker);
+        if (existing) {
+          existing.targetWeight = weight;
+          showToast(`Updated ${ticker} target weight to ${weight}%.`, 'green');
+        } else {
+          state.assets.push({ ticker, targetWeight: weight });
+          showToast(`Added ${ticker} (${weight}%) to target assets.`, 'green');
+        }
+
+        tickerInput.value = '';
+        weightInput.value = '';
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('btnNormalizeWeights').addEventListener('click', () => {
+        if (state.assets.length === 0) return;
+        const sum = state.assets.reduce((acc, a) => acc + (Number(a.targetWeight) || 0), 0);
+        if (sum <= 0) {
+          const equal = Number((100 / state.assets.length).toFixed(2));
+          state.assets.forEach(a => { a.targetWeight = equal; });
+        } else {
+          state.assets.forEach(a => {
+            a.targetWeight = Number((((Number(a.targetWeight) || 0) / sum) * 100).toFixed(2));
+          });
+        }
+        saveState();
+        renderAll();
+        showToast('Normalized target weights to 100%.', 'green');
+      });
+
+      function setDefaultTradeDateTime() {
+        const now = new Date();
+        now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+        document.getElementById('tradeDate').value = now.toISOString().slice(0, 16);
+      }
+
+      function resetTradeForm() {
+        document.getElementById('editTradeId').value = '';
+        document.getElementById('tradeAsset').value = '';
+        document.getElementById('tradeSide').value = 'BUY';
+        setDefaultTradeDateTime();
+        document.getElementById('tradeQty').value = '';
+        document.getElementById('tradePrice').value = '';
+        document.getElementById('tradeFee').value = '0';
+        document.getElementById('btnSubmitTrade').textContent = '+ Record Trade';
+        document.getElementById('btnCancelEdit').style.display = 'none';
+      }
+
+      function formatForDateTimeLocal(dateStr) {
+        if (!dateStr) return '';
+        const cleaned = String(dateStr).trim().replace(' ', 'T');
+        if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(cleaned)) {
+          return cleaned.slice(0, 16);
+        }
+        const parsed = new Date(dateStr);
+        if (!Number.isNaN(parsed.getTime())) {
+          parsed.setMinutes(parsed.getMinutes() - parsed.getTimezoneOffset());
+          return parsed.toISOString().slice(0, 16);
+        }
+        return '';
+      }
+
+      function handleEditTrade(id) {
+        if (!id) return;
+        const trade = state.trades.find(t => String(t.id) === String(id));
+        if (!trade) {
+          showToast('Could not locate trade to edit.', 'amber');
+          return;
+        }
+        document.getElementById('editTradeId').value = String(trade.id);
+        document.getElementById('tradeAsset').value = trade.asset || '';
+        document.getElementById('tradeSide').value = trade.side || 'BUY';
+        document.getElementById('tradeDate').value = formatForDateTimeLocal(trade.date);
+        document.getElementById('tradeQty').value = trade.qty;
+        document.getElementById('tradePrice').value = trade.price;
+        document.getElementById('tradeFee').value = trade.fee ?? 0;
+
+        document.getElementById('btnSubmitTrade').textContent = 'Save Changes';
+        document.getElementById('btnCancelEdit').style.display = 'inline-flex';
+        document.getElementById('section-trades').scrollIntoView({ behavior: 'smooth' });
+        document.getElementById('tradeAsset').focus();
+        showToast(`Editing ${trade.side} ${trade.asset} trade.`, 'neutral');
+      }
+
+      function handleDeleteTrade(id) {
+        if (!id) return;
+        const idx = state.trades.findIndex(t => String(t.id) === String(id));
+        if (idx === -1) {
+          showToast('Could not locate trade to delete.', 'amber');
+          return;
+        }
+        const removed = state.trades.splice(idx, 1)[0];
+        if (String(document.getElementById('editTradeId').value) === String(id)) {
+          resetTradeForm();
+        }
+        saveState();
+        renderAll();
+        showToast(`Deleted ${removed.side} ${removed.asset} trade.`, 'neutral');
+      }
+
+      document.getElementById('tradeForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('editTradeId').value.trim();
+        const asset = document.getElementById('tradeAsset').value.trim();
+        const side = document.getElementById('tradeSide').value;
+        const date = document.getElementById('tradeDate').value;
+        const qty = parseFloat(document.getElementById('tradeQty').value);
+        const price = parseFloat(document.getElementById('tradePrice').value);
+        const fee = parseFloat(document.getElementById('tradeFee').value) || 0;
+
+        if (!asset || !date || Number.isNaN(qty) || qty <= 0 || Number.isNaN(price) || price < 0) {
+          showToast('Please enter valid trade details (Asset, Date, Qty > 0, Price >= 0).', 'amber');
+          return;
+        }
+
+        if (editId) {
+          const idx = state.trades.findIndex(t => String(t.id) === String(editId));
+          if (idx !== -1) {
+            state.trades[idx] = { id: String(editId), asset, side, date, qty, price, fee };
+            showToast(`Updated ${side} trade for ${asset}.`, 'green');
+          }
+          resetTradeForm();
+        } else {
+          const newTrade = {
+            id: `tr_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+            asset,
+            side,
+            date,
+            qty,
+            price,
+            fee
+          };
+          state.trades.push(newTrade);
+          showToast(`Recorded ${side} ${fmtQty(qty)} ${asset} @ ${fmtPrice(price)}.`, 'green');
+          resetTradeForm();
+        }
+
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('btnCancelEdit').addEventListener('click', resetTradeForm);
+
+      document.getElementById('btnToggleSortOrder').addEventListener('click', () => {
+        state.sortNewestFirst = !state.sortNewestFirst;
+        saveState();
+        renderTradeTable();
+      });
+
+      document.getElementById('btnRefreshPrices').addEventListener('click', () => {
+        fetchHyperliquidPrices(false);
+      });
+
+      document.getElementById('autoRefreshToggle').addEventListener('change', (e) => {
+        state.autoRefresh = e.target.checked;
+        saveState();
+        setupAutoRefresh();
+        showToast(state.autoRefresh ? 'Auto-refresh enabled (15s).' : 'Auto-refresh paused.', 'neutral');
+      });
+
+      document.getElementById('btnExportJson').addEventListener('click', () => {
+        const exportPayload = {
+          exportedAt: new Date().toISOString(),
+          assets: state.assets,
+          trades: state.trades,
+          manualPrices: state.manualPrices
+        };
+        const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `hyperliquid-fifo-portfolio-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Exported portfolio & trades to JSON.', 'green');
+      });
+
+      document.getElementById('btnImportJson').addEventListener('click', () => {
+        document.getElementById('fileImportInput').click();
+      });
+
+      document.getElementById('fileImportInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (!Array.isArray(parsed.assets) || !Array.isArray(parsed.trades)) {
+              throw new Error('Invalid JSON structure');
+            }
+            state.assets = parsed.assets;
+            state.trades = parsed.trades.map((t, i) => ({
+              ...t,
+              id: t && t.id ? String(t.id) : `tr_imp_${Date.now()}_${i}`
+            }));
+            state.manualPrices = parsed.manualPrices || {};
+            saveState();
+            renderAll();
+            showToast('Imported portfolio & trade data successfully.', 'green');
+          } catch (err) {
+            showToast('Failed to import JSON: invalid file format.', 'red');
+          }
+          e.target.value = '';
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById('btnResetDemo').addEventListener('click', () => {
+        openConfirmModal(
+          'Reset to Demo Portfolio?',
+          'This will replace your current assets and trades with the default BTC/ETH/SOL/HYPE sample dataset.',
+          () => {
+            state.assets = structuredClone(DEFAULT_ASSETS);
+            state.trades = structuredClone(DEFAULT_TRADES);
+            state.manualPrices = {};
+            saveState();
+            resetTradeForm();
+            renderAll();
+            showToast('Demo data restored.', 'green');
+          }
+        );
+      });
+
+      document.getElementById('btnClearAll').addEventListener('click', () => {
+        openConfirmModal(
+          'Clear All Assets & Trades?',
+          'This will permanently remove all target assets, trades, and manual price overrides from local storage.',
+          () => {
+            state.assets = [];
+            state.trades = [];
+            state.manualPrices = {};
+            saveState();
+            resetTradeForm();
+            renderAll();
+            showToast('All data cleared.', 'neutral');
+          }
+        );
+      });
+
+      // ==========================================================================
+      // 8. INITIALIZATION
+      // ==========================================================================
+      function init() {
+        loadState();
+        document.getElementById('autoRefreshToggle').checked = state.autoRefresh;
+        setDefaultTradeDateTime();
+        renderAll();
+        fetchHyperliquidPrices(true);
+        setupAutoRefresh();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
