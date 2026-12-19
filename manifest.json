@@ -16,5 +16,11 @@
   "start_url": "/chart/",
   "background_color": "#ffffff",
   "theme_color": "#000000",
-  "display": "fullscreen" //"standalone"
+  "display": "fullscreen"
 }
+
+/* Keyword values */
+/* "display": "fullscreen" */
+/* "display": "standalone" */
+/* "display": "minimal-ui" */
+/* "display": "browser" */
